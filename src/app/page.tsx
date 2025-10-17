@@ -2,8 +2,7 @@
 "use client";
 
 import { ClaimList } from "@/components/dashboard/claim-list";
-import { useFirestore, useMemoFirebase, useUser } from "@/firebase";
-import { collection, getDocs, orderBy, query } from "firebase/firestore";
+import { useUser } from "@/firebase";
 import type { Claim } from "@/lib/types";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -13,21 +12,11 @@ import { useLanguage } from "@/context/language-context";
 
 
 export default function DashboardPage() {
-  const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
   const [displayClaims, setDisplayClaims] = useState<Claim[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { t } = useLanguage();
-
-  const claimsQuery = useMemoFirebase(
-    () => {
-      if (!firestore) return null;
-      const claimsCollection = collection(firestore, "claims");
-      return query(claimsCollection, orderBy("detectionTimestamp", "desc"));
-    },
-    [firestore]
-  );
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -36,34 +25,11 @@ export default function DashboardPage() {
   }, [isUserLoading, user, router]);
 
   useEffect(() => {
-    async function fetchClaims() {
-      if (!claimsQuery) {
-        setIsLoading(false);
-        setDisplayClaims(mockClaims);
-        return;
-      }
-      
-      try {
-        setIsLoading(true);
-        const querySnapshot = await getDocs(claimsQuery);
-        if (querySnapshot.empty) {
-          setDisplayClaims(mockClaims);
-        } else {
-          const fetchedClaims = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Claim));
-          setDisplayClaims(fetchedClaims);
-        }
-      } catch (error) {
-        console.error("Error fetching claims:", error);
-        setDisplayClaims(mockClaims); // Fallback to mock claims on error
-      } finally {
-        setIsLoading(false);
-      }
-    }
-
-    if (user) {
-      fetchClaims();
-    }
-  }, [claimsQuery, user]);
+    // We will directly use the mock claims for the dashboard display.
+    setIsLoading(true);
+    setDisplayClaims(mockClaims);
+    setIsLoading(false);
+  }, []);
 
 
   if (isUserLoading || !user) {
@@ -84,12 +50,13 @@ export default function DashboardPage() {
           {t('DashboardPage.subtitle')}
         </p>
       </header>
-      {isLoading && (
+      {isLoading ? (
         <div className="flex justify-center items-center h-64">
           <Loader2 className="h-8 w-8 animate-spin text-primary"/>
         </div>
+      ) : (
+       <ClaimList claims={displayClaims} />
       )}
-      {!isLoading && displayClaims && <ClaimList claims={displayClaims} />}
     </div>
   );
 }
