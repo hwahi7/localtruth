@@ -1,44 +1,44 @@
-
 "use client";
 
 import { ClaimListItem } from "@/components/dashboard/claim-list-item";
-import { RealTimeScanner } from "@/components/dashboard/real-time-scanner";
 import { StatCard } from "@/components/dashboard/stat-card";
-import { useUser } from "@/firebase";
+import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
 import type { Claim } from "@/lib/types";
-import { mockClaims } from "@/lib/mock-claims";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
   FileText,
   Loader2,
   Shield,
-  View,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useLanguage } from "@/context/language-context";
+import { collection, orderBy, query } from "firebase/firestore";
 
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
-  const [displayClaims, setDisplayClaims] = useState<Claim[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const firestore = useFirestore();
   const { t } = useLanguage();
+
+  const claimsQuery = useMemoFirebase(
+    () => {
+      if (!firestore) return null;
+      return query(collection(firestore, "claims"), orderBy("detectionTimestamp", "desc"));
+    },
+    [firestore]
+  );
+  
+  const { data: displayClaims, isLoading: areClaimsLoading } = useCollection<Claim>(claimsQuery);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
       router.push(`/login`);
     }
   }, [isUserLoading, user, router]);
-
-  useEffect(() => {
-    setIsLoading(true);
-    setDisplayClaims(mockClaims);
-    setIsLoading(false);
-  }, []);
 
   const stats = useMemo(() => {
     if (!displayClaims) {
@@ -71,7 +71,7 @@ export default function DashboardPage() {
     };
   }, [displayClaims]);
 
-  if (isUserLoading || !user || isLoading) {
+  if (isUserLoading || !user || areClaimsLoading) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -81,8 +81,6 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <RealTimeScanner />
-
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title="Claims Detected"
@@ -123,9 +121,15 @@ export default function DashboardPage() {
           </Button>
         </CardHeader>
         <CardContent className="space-y-4">
-          {displayClaims.map((claim) => (
-            <ClaimListItem key={claim.id} claim={claim} />
-          ))}
+          {displayClaims && displayClaims.length > 0 ? (
+            displayClaims.map((claim) => (
+              <ClaimListItem key={claim.id} claim={claim} />
+            ))
+          ) : (
+            <div className="text-center text-muted-foreground py-8">
+              No claims detected yet.
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
