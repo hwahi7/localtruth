@@ -90,4 +90,3 @@ export function useDoc<T = any>(
   }, [memoizedDocRef]); // Re-run if the memoizedDocRef changes.
 
   return { data, isLoading, error };
-}
