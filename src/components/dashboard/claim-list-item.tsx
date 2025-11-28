@@ -105,4 +105,3 @@ export function ClaimListItem({ claim }: { claim: Claim }) {
     </div>
   );
 }
-

@@ -12,7 +12,6 @@ import {
   User,
   Loader2,
   Scan,
-  Search,
   Download,
 } from "lucide-react";
 import Image from "next/image";
@@ -44,7 +43,6 @@ import {
 import { useAuth, useUser } from "@/firebase";
 import { signOut } from "firebase/auth";
 import { useLanguage } from "@/context/language-context";
-import { Input } from "../ui/input";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -170,12 +168,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             </div>
             
             <div className="flex-1">
-                <form className="hidden md:block">
-                    <div className="relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input placeholder="Search..." className="w-full max-w-sm pl-9 bg-muted/50" />
-                    </div>
-                </form>
+                {/* Search bar removed */}
             </div>
 
             <div className="flex items-center gap-4">
