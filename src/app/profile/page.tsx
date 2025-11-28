@@ -5,7 +5,7 @@ import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { useAuth, useUser } from "@/firebase";
 import { updateProfile as updateAuthProfile } from "firebase/auth";
-import { updateProfile as updateProfileAction } from "@/app/auth-actions";
+import { processProfileUpdate } from "@/app/auth-actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -32,7 +32,7 @@ function SubmitButton() {
 export default function ProfilePage() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
-  const [state, formAction] = useActionState(updateProfileAction, initialState);
+  const [state, formAction] = useActionState(processProfileUpdate, initialState);
   const [displayName, setDisplayName] = useState(user?.displayName || "");
   const { toast } = useToast();
   const { t } = useLanguage();
@@ -69,16 +69,16 @@ export default function ProfilePage() {
         });
     }
 
-    if (state.message === "success" && state.data?.displayName && auth?.currentUser) {
-      updateAuthProfile(auth.currentUser, { displayName: state.data.displayName })
+    if (state.status === "success" && state.payload?.displayName && auth?.currentUser) {
+      updateAuthProfile(auth.currentUser, { displayName: state.payload.displayName })
         .then(() => {
           showToast("success");
         })
         .catch((error) => {
           showToast(error.message, true);
         });
-    } else if (state.message && state.message !== "success") {
-      showToast(state.message, true);
+    } else if (state.status && state.status !== "success") {
+      showToast(state.status, true);
     }
   }, [state, auth, toast, t]);
 

@@ -1,9 +1,8 @@
-
 "use client";
 
 import { useActionState, useEffect } from "react";
 import { useFormStatus } from "react-dom";
-import { signup } from "@/app/auth-actions";
+import { handleSignUp } from "@/app/auth-actions";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -51,7 +50,7 @@ function SubmitButton() {
 }
 
 export default function SignupPage() {
-  const [state, formAction] = useActionState(signup, initialState);
+  const [state, formAction] = useActionState(handleSignUp, initialState);
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const { t, setLanguage } = useLanguage();

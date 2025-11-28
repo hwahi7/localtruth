@@ -3,7 +3,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { changePassword } from "@/app/auth-actions";
+import { processPasswordChange } from "@/app/auth-actions";
 import { useAuth } from "@/firebase";
 import { updatePassword } from "firebase/auth";
 import {
@@ -40,14 +40,14 @@ function SubmitButton() {
 
 export function ChangePasswordDialog({ children }: { children: React.ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [state, formAction] = useActionState(changePassword, initialState);
+  const [state, formAction] = useActionState(processPasswordChange, initialState);
   const auth = useAuth();
   const { toast } = useToast();
   const { t } = useLanguage();
 
   useEffect(() => {
-    if (state.message === "success" && state.data?.password && auth?.currentUser) {
-      updatePassword(auth.currentUser, state.data.password)
+    if (state.status === "success" && state.payload?.password && auth?.currentUser) {
+      updatePassword(auth.currentUser, state.payload.password)
         .then(() => {
           toast({
             title: t('ChangePasswordDialog.toast.successTitle'),
@@ -62,11 +62,11 @@ export function ChangePasswordDialog({ children }: { children: React.ReactNode }
             description: t('ChangePasswordDialog.toast.failDescription'),
           });
         });
-    } else if (state.message && state.message !== "success") {
+    } else if (state.status && state.status !== "success") {
       toast({
         variant: "destructive",
         title: t('ChangePasswordDialog.toast.errorTitle'),
-        description: state.message,
+        description: state.status,
       });
     }
   }, [state, auth, toast, t]);

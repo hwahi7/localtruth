@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect } from "react";
 import { useFormStatus } from "react-dom";
-import { login } from "@/app/auth-actions";
+import { handleLogIn } from "@/app/auth-actions";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -42,7 +42,7 @@ function SubmitButton() {
 }
 
 export default function LoginPage() {
-  const [state, formAction] = useActionState(login, initialState);
+  const [state, formAction] = useActionState(handleLogIn, initialState);
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const { t } = useLanguage();
