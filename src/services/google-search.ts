@@ -1,30 +1,29 @@
-// A simple service to call the Google Custom Search API
+
 import { config } from 'dotenv';
 config({ path: '.env.local' });
 
 
-type SearchResult = {
+type SearchHit = {
     title: string;
     link: string;
     snippet: string;
 };
   
-export async function searchGoogle(query: string): Promise<SearchResult[]> {
+export async function performWebSearch(searchText: string): Promise<SearchHit[]> {
     const apiKey = process.env.GOOGLE_SEARCH_API_KEY;
-    const cx = process.env.GOOGLE_CX;
+    const searchEngineId = process.env.GOOGLE_CX;
 
-    if (!apiKey || apiKey === "YOUR_API_KEY" || !cx || cx === "YOUR_CX_ID") {
+    if (!apiKey || apiKey === "YOUR_API_KEY" || !searchEngineId || searchEngineId === "YOUR_CX_ID") {
         console.error("Google Search API key or CX not configured. Please check your .env.local file.");
-        // Return an empty array to prevent crashes, but indicate failure.
         return [];
     }
 
-    const url = `https://www.googleapis.com/customsearch/v1?key=${apiKey}&cx=${cx}&q=${encodeURIComponent(
-        query
+    const requestUrl = `https://www.googleapis.com/customsearch/v1?key=${apiKey}&cx=${searchEngineId}&q=${encodeURIComponent(
+        searchText
     )}`;
 
     try {
-        const response = await fetch(url);
+        const response = await fetch(requestUrl);
         if (!response.ok) {
             const errorBody = await response.text();
             console.error(`Google Search API request failed with status ${response.status}: ${errorBody}`);

@@ -1,51 +1,44 @@
-'use server';
 
-/**
- * @fileOverview This file defines a Genkit flow for calculating a confidence score for a claim based on available evidence.
- *
- * - calculateConfidenceScore - A function that calculates the confidence score for a claim.
- * - CalculateConfidenceScoreInput - The input type for the calculateConfidenceScore function.
- * - CalculateConfidenceScoreOutput - The return type for the calculateConfidenceScore function.
- */
+'use server';
 
 import {ai} from '@/ai/genkit';
 import {z} from 'zod';
 
-const CalculateConfidenceScoreInputSchema = z.object({
-  claim: z.string().describe('The claim to be evaluated.'),
-  supportingEvidence: z.array(z.string()).describe('Evidence supporting the claim.'),
-  refutingEvidence: z.array(z.string()).describe('Evidence refuting the claim.'),
+const ScoreCalculationInputSchema = z.object({
+  claimText: z.string().describe('The claim to be evaluated.'),
+  evidenceFor: z.array(z.string()).describe('Evidence supporting the claim.'),
+  evidenceAgainst: z.array(z.string()).describe('Evidence refuting the claim.'),
 });
-export type CalculateConfidenceScoreInput = z.infer<
-  typeof CalculateConfidenceScoreInputSchema
+export type ScoreCalculationInput = z.infer<
+  typeof ScoreCalculationInputSchema
 >;
 
-const CalculateConfidenceScoreOutputSchema = z.object({
-  confidenceScore: z.number().describe('The confidence score for the claim (0-1).'),
-  reasoning: z.string().describe('The reasoning behind the confidence score.'),
+const ScoreCalculationOutputSchema = z.object({
+  calculatedScore: z.number().describe('The confidence score for the claim (0-1).'),
+  justification: z.string().describe('The reasoning behind the confidence score.'),
 });
-export type CalculateConfidenceScoreOutput = z.infer<
-  typeof CalculateConfidenceScoreOutputSchema
+export type ScoreCalculationOutput = z.infer<
+  typeof ScoreCalculationOutputSchema
 >;
 
-export async function calculateConfidenceScore(
-  input: CalculateConfidenceScoreInput
-): Promise<CalculateConfidenceScoreOutput> {
-  return calculateConfidenceScoreFlow(input);
+export async function processScoreCalculation(
+  input: ScoreCalculationInput
+): Promise<ScoreCalculationOutput> {
+  return scoreCalculationFlow(input);
 }
 
-const calculateConfidenceScorePrompt = ai.definePrompt({
-  name: 'calculateConfidenceScorePrompt',
-  input: {schema: CalculateConfidenceScoreInputSchema},
-  output: {schema: CalculateConfidenceScoreOutputSchema},
+const scoreCalculationPrompt = ai.definePrompt({
+  name: 'scoreCalculationPrompt',
+  input: {schema: ScoreCalculationInputSchema},
+  output: {schema: ScoreCalculationOutputSchema},
   prompt: `You are an AI agent that assesses the validity of claims based on supporting and refuting evidence.
 
   Evaluate the following claim:
-  Claim: {{{claim}}}
+  Claim: {{{claimText}}}
 
   Supporting Evidence:
-  {{#if supportingEvidence}}
-    {{#each supportingEvidence}}
+  {{#if evidenceFor}}
+    {{#each evidenceFor}}
       - {{{this}}}
     {{/each}}
   {{else}}
@@ -53,8 +46,8 @@ const calculateConfidenceScorePrompt = ai.definePrompt({
   {{/if}}
 
   Refuting Evidence:
-  {{#if refutingEvidence}}
-    {{#each refutingEvidence}}
+  {{#if evidenceAgainst}}
+    {{#each evidenceAgainst}}
       - {{{this}}}
     {{/each}}
   {{else}}
@@ -64,18 +57,18 @@ const calculateConfidenceScorePrompt = ai.definePrompt({
   Based on the evidence, determine a confidence score (0-1) for the claim and provide a brief reasoning.
   Consider the quality and relevance of the evidence.
 
-  Confidence Score: {{confidenceScore}}
-  Reasoning: {{reasoning}}`,
+  Confidence Score: {{calculatedScore}}
+  Reasoning: {{justification}}`,
 });
 
-const calculateConfidenceScoreFlow = ai.defineFlow(
+const scoreCalculationFlow = ai.defineFlow(
   {
-    name: 'calculateConfidenceScoreFlow',
-    inputSchema: CalculateConfidenceScoreInputSchema,
-    outputSchema: CalculateConfidenceScoreOutputSchema,
+    name: 'scoreCalculationFlow',
+    inputSchema: ScoreCalculationInputSchema,
+    outputSchema: ScoreCalculationOutputSchema,
   },
   async input => {
-    const {output} = await calculateConfidenceScorePrompt(input);
+    const {output} = await scoreCalculationPrompt(input);
     return output!;
   }
 );

@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import type { Claim } from "@/lib/types";
 import { useLanguage, type Language } from "@/context/language-context";
-import { translateText } from "@/app/actions";
+import { translateContent } from "@/app/actions";
 import { Loader2 } from "lucide-react";
 
 export function ExplanationDialog({
@@ -30,18 +30,17 @@ export function ExplanationDialog({
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open);
     if (open && claim.explanation) {
-      // Reset on open
       setTranslatedExplanation(null);
       
-      const targetLanguage = availableLanguages.find(lang => lang.code === language);
+      const targetLanguageDetails = availableLanguages.find(lang => lang.code === language);
 
-      if (language !== 'en' && targetLanguage) {
+      if (language !== 'en' && targetLanguageDetails) {
         setIsLoading(true);
-        translateText({
-          text: claim.explanation,
-          targetLanguage: targetLanguage.name,
+        translateContent({
+          originalText: claim.explanation,
+          destinationLanguage: targetLanguageDetails.name,
         }).then(result => {
-          setTranslatedExplanation(result.translatedText);
+          setTranslatedExplanation(result.translatedContent);
           setIsLoading(false);
         }).catch(() => {
           setTranslatedExplanation(claim.explanation || null);
@@ -58,9 +57,9 @@ export function ExplanationDialog({
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl bg-card/80 backdrop-blur-lg border-primary/20">
         <DialogHeader>
-          <DialogTitle className="font-headline text-2xl">
+          <DialogTitle className="font-headline text-2xl text-primary">
             {t('ExplanationDialog.title')}
           </DialogTitle>
           <DialogDescription>
@@ -68,17 +67,17 @@ export function ExplanationDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="py-4 space-y-4">
-          <p className="border-l-4 border-primary pl-4 text-muted-foreground italic">
+          <blockquote className="border-l-4 border-primary/50 pl-4 text-muted-foreground italic">
             "{claim.content}"
-          </p>
+          </blockquote>
 
           <div className="pt-4">
             {isLoading ? (
                 <div className="flex items-center justify-center h-20">
-                    <Loader2 className="h-6 w-6 animate-spin" />
+                    <Loader2 className="h-6 w-6 animate-spin text-primary" />
                 </div>
             ) : explanationToDisplay ? (
-              <p className="text-sm leading-relaxed">{explanationToDisplay}</p>
+              <p className="text-base leading-relaxed text-foreground/90 font-light">{explanationToDisplay}</p>
             ) : (
               <p className="text-sm text-muted-foreground">{t('ExplanationDialog.notAvailable')}</p>
             )}

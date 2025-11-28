@@ -37,7 +37,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { errorEmitter } from "@/firebase/error-emitter";
 import { FirestorePermissionError } from "@/firebase/errors";
 import { useLanguage } from "@/context/language-context";
-import { translateText } from "@/app/actions";
+import { translateContent } from "@/app/actions";
 
 const statusConfig: Record<
   ClaimStatus,
@@ -50,20 +50,20 @@ const statusConfig: Record<
 > = {
   Verified: {
     icon: CheckCircle2,
-    color: "text-green-600",
-    bgColor: "bg-green-100 dark:bg-green-900/30",
+    color: "text-green-400",
+    bgColor: "bg-green-900/30",
     labelKey: "Verified",
   },
   False: {
     icon: XCircle,
-    color: "text-red-600",
-    bgColor: "bg-red-100 dark:bg-red-900/30",
+    color: "text-red-400",
+    bgColor: "bg-red-900/30",
     labelKey: "False",
   },
   Inconclusive: {
     icon: AlertTriangle,
-    color: "text-yellow-600",
-    bgColor: "bg-yellow-100 dark:bg-yellow-900/30",
+    color: "text-yellow-400",
+    bgColor: "bg-yellow-900/30",
     labelKey: "Inconclusive",
   },
 };
@@ -105,19 +105,19 @@ export function ClaimCard({ claim }: { claim: Claim }) {
   }, [claim]);
 
   React.useEffect(() => {
-    const translateContent = async () => {
-      const targetLanguage = availableLanguages.find(lang => lang.code === language);
-      if (claim.content && language !== claim.language && targetLanguage && language !== 'en') {
+    const translateClaimContent = async () => {
+      const targetLanguageInfo = availableLanguages.find(lang => lang.code === language);
+      if (claim.content && language !== claim.language && targetLanguageInfo && language !== 'en') {
         setIsTranslating(true);
         try {
-          const result = await translateText({
-            text: claim.content,
-            targetLanguage: targetLanguage.name,
+          const result = await translateContent({
+            originalText: claim.content,
+            destinationLanguage: targetLanguageInfo.name,
           });
-          setTranslatedContent(result.translatedText);
+          setTranslatedContent(result.translatedContent);
         } catch (error) {
           console.error("Translation failed:", error);
-          setTranslatedContent(claim.content); // Fallback to original content
+          setTranslatedContent(claim.content);
         } finally {
           setIsTranslating(false);
         }
@@ -125,67 +125,62 @@ export function ClaimCard({ claim }: { claim: Claim }) {
         setTranslatedContent(claim.content);
       }
     };
-    translateContent();
+    translateClaimContent();
   }, [claim.content, claim.language, language, availableLanguages]);
 
 
-  const handleVote = async (type: "up" | "down") => {
+  const handleVote = async (voteType: "up" | "down") => {
     if (!firestore || isMock) return;
-    const claimRef = doc(firestore, "claims", claim.id);
-    const VOTE_IMPACT = 0.01;
+    const claimReference = doc(firestore, "claims", claim.id);
+    const VOTE_WEIGHT = 0.01;
 
     try {
-      const { newUpvotes, newDownvotes, newConfidenceScore, newVotedState } = await runTransaction(firestore, async (transaction) => {
-        const claimDoc = await transaction.get(claimRef);
-        if (!claimDoc.exists()) {
+      const { newUpvotes, newDownvotes, newConfidence, newVoteStatus } = await runTransaction(firestore, async (transaction) => {
+        const claimSnapshot = await transaction.get(claimReference);
+        if (!claimSnapshot.exists()) {
             throw "Document does not exist!";
         }
 
-        let currentUpvotes = claimDoc.data().upvotes || 0;
-        let currentDownvotes = claimDoc.data().downvotes || 0;
-        let currentConfidenceScore = claimDoc.data().confidenceScore || 0.5;
-        let newVotedState: "up" | "down" | null = voted;
+        let upvotes = claimSnapshot.data().upvotes || 0;
+        let downvotes = claimSnapshot.data().downvotes || 0;
+        let confidence = claimSnapshot.data().confidenceScore || 0.5;
+        let newVoteStatus: "up" | "down" | null = voted;
 
-        if (voted === type) { // User is un-voting
-            if (type === 'up') currentUpvotes--; else currentDownvotes--;
-            currentConfidenceScore += (type === 'up' ? -VOTE_IMPACT : VOTE_IMPACT);
-            newVotedState = null;
-        } else { // User is casting a new vote or changing vote
-            if (voted === 'up') { currentUpvotes--; currentConfidenceScore -= VOTE_IMPACT; }
-            if (voted === 'down') { currentDownvotes--; currentConfidenceScore += VOTE_IMPACT; }
+        if (voted === voteType) {
+            if (voteType === 'up') upvotes--; else downvotes--;
+            confidence += (voteType === 'up' ? -VOTE_WEIGHT : VOTE_WEIGHT);
+            newVoteStatus = null;
+        } else {
+            if (voted === 'up') { upvotes--; confidence -= VOTE_WEIGHT; }
+            if (voted === 'down') { downvotes--; confidence += VOTE_WEIGHT; }
 
-            if (type === 'up') currentUpvotes++; else currentDownvotes++;
-            currentConfidenceScore += (type === 'up' ? VOTE_IMPACT : -VOTE_IMPACT);
-            newVotedState = type;
+            if (voteType === 'up') upvotes++; else downvotes++;
+            confidence += (voteType === 'up' ? VOTE_WEIGHT : -VOTE_WEIGHT);
+            newVoteStatus = voteType;
         }
         
-        const newConfidenceScore = Math.max(0.01, Math.min(0.99, currentConfidenceScore));
-        const newUpvotes = currentUpvotes;
-        const newDownvotes = currentDownvotes;
+        const finalConfidence = Math.max(0.01, Math.min(0.99, confidence));
+        
+        transaction.update(claimReference, {
+            upvotes: upvotes,
+            downvotes: downvotes,
+            confidenceScore: finalConfidence,
+        });
 
-        const updateData = {
-            upvotes: newUpvotes,
-            downvotes: newDownvotes,
-            confidenceScore: newConfidenceScore,
-        };
-
-        transaction.update(claimRef, updateData);
-
-        return { newUpvotes, newDownvotes, newConfidenceScore, newVotedState };
+        return { newUpvotes: upvotes, newDownvotes: downvotes, newConfidence: finalConfidence, newVoteStatus };
       });
 
-      // Update local state after successful transaction
       setLocalUpvotes(newUpvotes);
       setLocalDownvotes(newDownvotes);
-      setLocalConfidenceScore(newConfidenceScore);
-      setVoted(newVotedState);
+      setLocalConfidenceScore(newConfidence);
+      setVoted(newVoteStatus);
 
     } catch (e) {
-        console.error("Transaction failed: ", e);
+        console.error("Vote transaction failed: ", e);
         errorEmitter.emit(
             'permission-error',
             new FirestorePermissionError({
-                path: claimRef.path,
+                path: claimReference.path,
                 operation: 'update',
             })
         );
@@ -193,34 +188,34 @@ export function ClaimCard({ claim }: { claim: Claim }) {
   };
 
   
-  const timeToVerify = claim.lastUpdatedTimestamp && claim.detectionTimestamp
+  const verificationDuration = claim.lastUpdatedTimestamp && claim.detectionTimestamp
     ? Math.round((toDate(claim.lastUpdatedTimestamp).getTime() - toDate(claim.detectionTimestamp).getTime()) / 60000)
     : undefined;
   
-  const detectionTimeAgo = claim.detectionTimestamp ? formatDistanceToNow(toDate(claim.detectionTimestamp), { addSuffix: true }) : '';
+  const detectedTimeAgo = claim.detectionTimestamp ? formatDistanceToNow(toDate(claim.detectionTimestamp), { addSuffix: true }) : '';
 
 
-  const currentStatus = statusConfig[claim.status];
-  const StatusIcon = currentStatus.icon;
-  const translatedStatus = t(`ClaimCard.status.${currentStatus.labelKey}`);
-  const contentToDisplay = translatedContent || claim.content;
+  const currentStatusInfo = statusConfig[claim.status];
+  const StatusIcon = currentStatusInfo.icon;
+  const statusText = t(`ClaimCard.status.${currentStatusInfo.labelKey}`);
+  const displayContent = translatedContent || claim.content;
 
   return (
     <TooltipProvider>
-      <Card className="flex flex-col">
+      <Card className="flex flex-col border-primary/20 bg-card/80 backdrop-blur-sm">
         <CardHeader>
           <div className="flex items-center justify-between text-sm text-muted-foreground">
             <span>{claim.sourceUrls?.[0] || t('ClaimCard.unknownSource')}</span>
-            {detectionTimeAgo && <span>{detectionTimeAgo}</span>}
+            {detectedTimeAgo && <span>{detectedTimeAgo}</span>}
           </div>
         </CardHeader>
         <CardContent className="flex-grow">
           {isTranslating ? (
             <div className="flex items-center justify-center h-10">
-              <Loader2 className="h-5 w-5 animate-spin" />
+              <Loader2 className="h-5 w-5 animate-spin text-primary" />
             </div>
           ) : (
-            <CardTitle className="text-lg leading-snug">{contentToDisplay}</CardTitle>
+            <CardTitle className="text-lg leading-snug font-light text-foreground/90">{displayContent}</CardTitle>
           )}
         </CardContent>
         <CardFooter className="flex-col items-start gap-4">
@@ -229,24 +224,24 @@ export function ClaimCard({ claim }: { claim: Claim }) {
               <Badge
                 className={cn(
                   "flex items-center gap-1.5 border-0 px-2.5 py-1 text-sm font-semibold",
-                  currentStatus.bgColor,
-                  currentStatus.color
+                  currentStatusInfo.bgColor,
+                  currentStatusInfo.color
                 )}
               >
                 <StatusIcon className="h-4 w-4" />
-                <span>{translatedStatus}</span>
+                <span>{statusText}</span>
               </Badge>
-              {timeToVerify !== undefined && timeToVerify >= 0 && (
+              {verificationDuration !== undefined && verificationDuration >= 0 && (
                 <Badge
                   variant="outline"
                   className="gap-1.5 border-brand-accent/50 bg-brand-accent/10 text-brand-accent"
                 >
                   <Clock className="h-3.5 w-3.5" />
-                  {t('ClaimCard.verifiedIn', { minutes: timeToVerify })}
+                  {t('ClaimCard.verifiedIn', { minutes: verificationDuration })}
                 </Badge>
               )}
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 pt-2">
               <div className="flex justify-between text-sm text-muted-foreground">
                 <span>{t('ClaimCard.confidenceScore')}</span>
                 <span>{Math.round(localConfidenceScore * 100)}%</span>
@@ -254,15 +249,15 @@ export function ClaimCard({ claim }: { claim: Claim }) {
               <Progress value={localConfidenceScore * 100} aria-label={`${localConfidenceScore * 100}% confidence`} />
             </div>
           </div>
-          <div className="w-full flex justify-between items-center">
-            <div className="flex items-center gap-2">
+          <div className="w-full flex justify-between items-center pt-2">
+            <div className="flex items-center gap-1">
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
                     variant="ghost"
                     size="sm"
                     disabled={isMock}
-                    className={cn("gap-1.5", voted === "up" && "bg-green-100 text-green-700 hover:bg-green-200 hover:text-green-800")}
+                    className={cn("gap-1.5 text-muted-foreground", voted === "up" && "bg-green-500/10 text-green-400 hover:bg-green-500/20 hover:text-green-300")}
                     onClick={() => handleVote("up")}
                   >
                     <ThumbsUp className="h-4 w-4" />
@@ -279,7 +274,7 @@ export function ClaimCard({ claim }: { claim: Claim }) {
                     variant="ghost"
                     size="sm"
                     disabled={isMock}
-                    className={cn("gap-1.5", voted === "down" && "bg-red-100 text-red-700 hover:bg-red-200 hover:text-red-800")}
+                    className={cn("gap-1.5 text-muted-foreground", voted === "down" && "bg-red-500/10 text-red-400 hover:bg-red-500/20 hover:text-red-300")}
                     onClick={() => handleVote("down")}
                   >
                     <ThumbsDown className="h-4 w-4" />
@@ -292,7 +287,7 @@ export function ClaimCard({ claim }: { claim: Claim }) {
               </Tooltip>
             </div>
             <ExplanationDialog claim={claim}>
-              <Button>{t('ClaimCard.explainButton')}</Button>
+              <Button variant="outline" className="border-primary/30 hover:bg-primary/10 hover:text-primary">{t('ClaimCard.explainButton')}</Button>
             </ExplanationDialog>
           </div>
         </CardFooter>

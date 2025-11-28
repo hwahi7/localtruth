@@ -1,55 +1,48 @@
-'use server';
 
-/**
- * @fileOverview A simple text translation flow using Genkit.
- *
- * - translateText - A function that translates text to a target language.
- * - TranslateTextInput - The input type for the translateText function.
- * - TranslateTextOutput - The return type for the translateText function.
- */
+'use server';
 
 import {ai} from '@/ai/genkit';
 import {z} from 'zod';
 
-const TranslateTextInputSchema = z.object({
-  text: z.string().describe('The text to translate.'),
-  targetLanguage: z.string().describe('The target language to translate to (e.g., "Spanish", "French", "Hindi").'),
+const TextTranslationInputSchema = z.object({
+  originalText: z.string().describe('The text to translate.'),
+  destinationLanguage: z.string().describe('The target language to translate to (e.g., "Spanish", "French", "Hindi").'),
 });
-export type TranslateTextInput = z.infer<typeof TranslateTextInputSchema>;
+export type TextTranslationInput = z.infer<typeof TextTranslationInputSchema>;
 
-const TranslateTextOutputSchema = z.object({
-  translatedText: z.string().describe('The translated text.'),
+const TextTranslationOutputSchema = z.object({
+  translatedContent: z.string().describe('The translated text.'),
 });
-export type TranslateTextOutput = z.infer<typeof TranslateTextOutputSchema>;
+export type TextTranslationOutput = z.infer<typeof TextTranslationOutputSchema>;
 
-export async function translateText(
-  input: TranslateTextInput
-): Promise<TranslateTextOutput> {
-  return translateTextFlow(input);
+export async function performTranslation(
+  input: TextTranslationInput
+): Promise<TextTranslationOutput> {
+  return textTranslationFlow(input);
 }
 
-const translateTextPrompt = ai.definePrompt({
-  name: 'translateTextPrompt',
-  input: {schema: TranslateTextInputSchema},
-  output: {schema: TranslateTextOutputSchema},
-  prompt: `Translate the following text to {{targetLanguage}}.
+const textTranslationPrompt = ai.definePrompt({
+  name: 'textTranslationPrompt',
+  input: {schema: TextTranslationInputSchema},
+  output: {schema: TextTranslationOutputSchema},
+  prompt: `Translate the following text to {{destinationLanguage}}.
 
-Text: {{{text}}}
+Text: {{{originalText}}}
 
 Return only the translated text.`,
 });
 
-const translateTextFlow = ai.defineFlow(
+const textTranslationFlow = ai.defineFlow(
   {
-    name: 'translateTextFlow',
-    inputSchema: TranslateTextInputSchema,
-    outputSchema: TranslateTextOutputSchema,
+    name: 'textTranslationFlow',
+    inputSchema: TextTranslationInputSchema,
+    outputSchema: TextTranslationOutputSchema,
   },
   async input => {
-    if (!input.text) {
-      return { translatedText: '' };
+    if (!input.originalText) {
+      return { translatedContent: '' };
     }
-    const {output} = await translateTextPrompt(input);
+    const {output} = await textTranslationPrompt(input);
     return output!;
   }
 );

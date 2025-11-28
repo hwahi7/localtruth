@@ -3,7 +3,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { checkTextForMisinformation, translateText } from "@/app/actions";
+import { processTextForMisinformation, translateContent } from "@/app/actions";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -13,18 +13,18 @@ import { collection, Timestamp } from "firebase/firestore";
 import type { Claim, ClaimStatus } from "@/lib/types";
 import { useLanguage } from "@/context/language-context";
 
-const initialState = {
-  message: "",
-  data: null,
-  text: "",
+const initialFormState = {
+  status: "",
+  result: null,
+  originalContent: "",
   error: null,
 };
 
-function SubmitButton() {
+function CheckButton() {
   const { pending } = useFormStatus();
   const { t } = useLanguage();
   return (
-    <Button type="submit" disabled={pending}>
+    <Button type="submit" disabled={pending} className="bg-primary/90 hover:bg-primary text-primary-foreground">
       {pending ? (
         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
       ) : (
@@ -36,91 +36,91 @@ function SubmitButton() {
 }
 
 export function MisinformationChecker() {
-  const [state, formAction] = useActionState(
-    checkTextForMisinformation,
-    initialState
+  const [formState, formAction] = useActionState(
+    processTextForMisinformation,
+    initialFormState
   );
   const firestore = useFirestore();
-  const [textareaValue, setTextareaValue] = useState('');
+  const [inputText, setInputText] = useState('');
   const { t, language, availableLanguages } = useLanguage();
   const [translatedReason, setTranslatedReason] = useState<string | null>(null);
   const [isTranslating, setIsTranslating] = useState(false);
 
   useEffect(() => {
-    if (state.message === 'success' && state.data && state.text) {
+    if (formState.status === 'success' && formState.result && formState.originalContent) {
       if (firestore) {
-        const claimsCollection = collection(firestore, "claims");
-        const result = state.data;
+        const claimsRepo = collection(firestore, "claims");
+        const analysis = formState.result;
         
-        let status: ClaimStatus;
-        let confidence = result.confidenceScore;
-        const INCONCLUSIVE_THRESHOLD = 0.5;
+        let claimOutcome: ClaimStatus;
+        let confidence = analysis.likelihoodScore;
+        const THRESHOLD = 0.5;
 
-        if (result.isMisinformation) {
-          status = confidence > INCONCLUSIVE_THRESHOLD ? "False" : "Inconclusive";
+        if (analysis.isMisleading) {
+          claimOutcome = confidence > THRESHOLD ? "False" : "Inconclusive";
         } else {
-          status = confidence > INCONCLUSIVE_THRESHOLD ? "Verified" : "Inconclusive";
+          claimOutcome = confidence > THRESHOLD ? "Verified" : "Inconclusive";
         }
         
-        const newClaim: Omit<Claim, "id"> = {
-            content: state.text,
+        const newClaimPayload: Omit<Claim, "id"> = {
+            content: formState.originalContent,
             sourceUrls: ['User Input via Simulator'],
             detectionTimestamp: Timestamp.now(),
             lastUpdatedTimestamp: Timestamp.now(),
-            status: status,
+            status: claimOutcome,
             confidenceScore: confidence,
             language: "en", 
             upvotes: 0,
             downvotes: 0,
-            explanation: result.reason, 
+            explanation: analysis.analysis, 
         };
 
-        addDocumentNonBlocking(claimsCollection, newClaim);
+        addDocumentNonBlocking(claimsRepo, newClaimPayload);
       }
       
-      const targetLanguage = availableLanguages.find(lang => lang.code === language);
-      if (language !== 'en' && targetLanguage && state.data.reason) {
+      const targetLang = availableLanguages.find(lang => lang.code === language);
+      if (language !== 'en' && targetLang && formState.result.analysis) {
         setIsTranslating(true);
-        translateText({
-          text: state.data.reason,
-          targetLanguage: targetLanguage.name,
-        }).then(result => {
-          setTranslatedReason(result.translatedText);
+        translateContent({
+          originalText: formState.result.analysis,
+          destinationLanguage: targetLang.name,
+        }).then(translationResult => {
+          setTranslatedReason(translationResult.translatedContent);
           setIsTranslating(false);
         }).catch(() => {
-          setTranslatedReason(state.data.reason || null);
+          setTranslatedReason(formState.result.analysis || null);
           setIsTranslating(false);
         });
       } else {
-        setTranslatedReason(state.data.reason);
+        setTranslatedReason(formState.result.analysis);
       }
 
-      setTextareaValue('');
+      setInputText('');
     }
-  }, [state, firestore, language, availableLanguages]);
+  }, [formState, firestore, language, availableLanguages]);
 
-  const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setTextareaValue(e.target.value);
+  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setInputText(e.target.value);
   }
   
-  const getErrorMessage = () => {
-    if (!state?.message || state.message === 'success') return null;
+  const getDisplayError = () => {
+    if (!formState?.status || formState.status === 'success') return null;
 
-    if (state.message === 'error_api' && state.error) {
-        return state.error;
+    if (formState.status === 'error_api' && formState.error) {
+        return formState.error;
     }
 
-    if (state.message === 'error_min_chars' && state.error) {
-      return state.error;
+    if (formState.status === 'error_validation' && formState.error) {
+      return formState.error;
     }
     
     return t('MisinformationChecker.errorApi');
   };
 
-  const errorMessage = getErrorMessage();
+  const displayError = getDisplayError();
 
-  const reasonToDisplay = translatedReason || (isTranslating ? null : state.data?.reason);
-  const displayConfidence = state.data ? state.data.confidenceScore : 0;
+  const reasonForDisplay = translatedReason || (isTranslating ? null : formState.result?.analysis);
+  const confidenceForDisplay = formState.result ? formState.result.likelihoodScore : 0;
 
 
   return (
@@ -130,29 +130,30 @@ export function MisinformationChecker() {
           name="text"
           placeholder={t('MisinformationChecker.placeholder')}
           rows={5}
-          value={textareaValue}
-          onChange={handleTextChange}
+          value={inputText}
+          onChange={handleInputChange}
+          className="bg-background/50 focus:bg-background"
         />
-        {errorMessage && (
+        {displayError && (
              <Alert variant="destructive">
               <AlertTriangle className="h-4 w-4" />
               <AlertTitle>{t('MisinformationChecker.alert.errorTitle') || 'Analysis Error'}</AlertTitle>
               <AlertDescription>
-                {errorMessage}
+                {displayError}
               </AlertDescription>
             </Alert>
         )}
-        <SubmitButton />
+        <CheckButton />
       </form>
 
-      {state?.data && state.message === 'success' && (
+      {formState?.result && formState.status === 'success' && (
         <>
-          {state.data.isMisinformation ? (
+          {formState.result.isMisleading ? (
             <Alert variant="destructive">
               <AlertTriangle className="h-4 w-4" />
               <AlertTitle>{t('MisinformationChecker.alert.potentialMisinformation')}</AlertTitle>
               <AlertDescription>
-                <p className="font-semibold">{t('MisinformationChecker.alert.confidence')}: {Math.round(displayConfidence * 100)}%</p>
+                <p className="font-semibold">{t('MisinformationChecker.alert.confidence')}: {Math.round(confidenceForDisplay * 100)}%</p>
                 {isTranslating ? (
                   <div className="flex items-center gap-2 mt-1">
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -160,17 +161,17 @@ export function MisinformationChecker() {
                   </div>
                 ) : (
                   <p>
-                    <strong>{t('MisinformationChecker.alert.reason')}:</strong> {reasonToDisplay}
+                    <strong>{t('MisinformationChecker.alert.reason')}:</strong> {reasonForDisplay}
                   </p>
                 )}
               </AlertDescription>
             </Alert>
           ) : (
-            <Alert className="border-green-600/50 text-green-700 dark:border-green-600 [&>svg]:text-green-700">
+            <Alert className="border-green-400/50 text-green-300 dark:border-green-400 [&>svg]:text-green-400">
                <CheckCircle2 className="h-4 w-4" />
               <AlertTitle>{t('MisinformationChecker.alert.noMisinformation')}</AlertTitle>
               <AlertDescription>
-                 <p className="font-semibold">{t('MisinformationChecker.alert.confidence')}: {Math.round(displayConfidence * 100)}%</p>
+                 <p className="font-semibold">{t('MisinformationChecker.alert.confidence')}: {Math.round(confidenceForDisplay * 100)}%</p>
                 {isTranslating ? (
                   <div className="flex items-center gap-2 mt-1">
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -178,7 +179,7 @@ export function MisinformationChecker() {
                   </div>
                 ) : (
                   <p>
-                    <strong>{t('MisinformationChecker.alert.reason')}:</strong> {reasonToDisplay}
+                    <strong>{t('MisinformationChecker.alert.reason')}:</strong> {reasonForDisplay}
                   </p>
                 )}
               </AlertDescription>

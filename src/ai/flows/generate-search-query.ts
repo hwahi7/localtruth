@@ -1,57 +1,50 @@
-'use server';
 
-/**
- * @fileOverview This file defines a Genkit flow for generating a concise search query from a given text.
- *
- * - generateSearchQuery - A function that creates a search query.
- * - GenerateSearchQueryInput - The input type for the generateSearchQuery function.
- * - GenerateSearchQueryOutput - The return type for the generateSearchQuery function.
- */
+'use server';
 
 import {ai} from '@/ai/genkit';
 import {z} from 'zod';
 
-const GenerateSearchQueryInputSchema = z.object({
-  text: z.string().describe('The text to generate a search query from.'),
+const QueryGenInputSchema = z.object({
+  sourceText: z.string().describe('The text to generate a search query from.'),
 });
-export type GenerateSearchQueryInput = z.infer<
-  typeof GenerateSearchQueryInputSchema
+export type QueryGenInput = z.infer<
+  typeof QueryGenInputSchema
 >;
 
-const GenerateSearchQueryOutputSchema = z.object({
-  query: z.string().describe('The generated search query.'),
+const QueryGenOutputSchema = z.object({
+  searchQuery: z.string().describe('The generated search query.'),
 });
-export type GenerateSearchQueryOutput = z.infer<
-  typeof GenerateSearchQueryOutputSchema
+export type QueryGenOutput = z.infer<
+  typeof QueryGenOutputSchema
 >;
 
-export async function generateSearchQuery(
-  input: GenerateSearchQueryInput
-): Promise<GenerateSearchQueryOutput> {
-  return generateSearchQueryFlow(input);
+export async function createSearchTerm(
+  input: QueryGenInput
+): Promise<QueryGenOutput> {
+  return queryGenerationFlow(input);
 }
 
-const generateSearchQueryPrompt = ai.definePrompt({
-  name: 'generateSearchQueryPrompt',
-  input: {schema: GenerateSearchQueryInputSchema},
-  output: {schema: GenerateSearchQueryOutputSchema},
+const queryGenerationPrompt = ai.definePrompt({
+  name: 'queryGenerationPrompt',
+  input: {schema: QueryGenInputSchema},
+  output: {schema: QueryGenOutputSchema},
   prompt: `You are an expert at generating concise and effective search engine queries.
   
   Based on the following text, create a search query that will find the most relevant and factual information.
   
-  Text: {{{text}}}
+  Text: {{{sourceText}}}
   
   Return only the search query.`,
 });
 
-const generateSearchQueryFlow = ai.defineFlow(
+const queryGenerationFlow = ai.defineFlow(
   {
-    name: 'generateSearchQueryFlow',
-    inputSchema: GenerateSearchQueryInputSchema,
-    outputSchema: GenerateSearchQueryOutputSchema,
+    name: 'queryGenerationFlow',
+    inputSchema: QueryGenInputSchema,
+    outputSchema: QueryGenOutputSchema,
   },
   async input => {
-    const {output} = await generateSearchQueryPrompt(input);
+    const {output} = await queryGenerationPrompt(input);
     return output!;
   }
 );

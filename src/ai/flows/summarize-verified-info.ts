@@ -1,59 +1,51 @@
 
 'use server';
 
-/**
- * @fileOverview Summarizes verified information about a claim in a specific language using the Explainer Agent.
- *
- * - summarizeVerifiedInfo - A function that handles the summarization of verified information.
- * - SummarizeVerifiedInfoInput - The input type for the summarizeVerifiedInfo function.
- * - SummarizeVerifiedInfoOutput - The return type for the summarizeVerifiedInfo function.
- */
-
 import {ai} from '@/ai/genkit';
 import {z} from 'zod';
 
-const SummarizeVerifiedInfoInputSchema = z.object({
-  claim: z.string().describe('The claim to be verified.'),
-  verificationResult: z.string().describe('The verification result (e.g., "False", "Verified", "Inconclusive").'),
-  confidenceScore: z.number().describe('The confidence score of the verification.'),
-  language: z.string().describe('The language in which the summary should be generated (e.g., "English", "Español").'),
-  communityFeedback: z.string().describe('A summary of community feedback (votes).')
+const SummaryInputSchema = z.object({
+  claimText: z.string().describe('The claim to be verified.'),
+  verificationStatus: z.string().describe('The verification result (e.g., "False", "Verified", "Inconclusive").'),
+  verificationConfidence: z.number().describe('The confidence score of the verification.'),
+  targetLanguage: z.string().describe('The language in which the summary should be generated (e.g., "English", "Español").'),
+  communityConsensus: z.string().describe('A summary of community feedback (votes).')
 });
-export type SummarizeVerifiedInfoInput = z.infer<typeof SummarizeVerifiedInfoInputSchema>;
+export type SummaryInput = z.infer<typeof SummaryInputSchema>;
 
-const SummarizeVerifiedInfoOutputSchema = z.string().describe('The generated summary in the requested language.');
-export type SummarizeVerifiedInfoOutput = z.infer<typeof SummarizeVerifiedInfoOutputSchema>;
+const SummaryOutputSchema = z.string().describe('The generated summary in the requested language.');
+export type SummaryOutput = z.infer<typeof SummaryOutputSchema>;
 
-export async function summarizeVerifiedInfo(input: SummarizeVerifiedInfoInput): Promise<SummarizeVerifiedInfoOutput> {
-  return summarizeVerifiedInfoFlow(input);
+export async function generateExplanation(input: SummaryInput): Promise<SummaryOutput> {
+  return explanationGeneratorFlow(input);
 }
 
-const summarizeVerifiedInfoPrompt = ai.definePrompt({
-  name: 'summarizeVerifiedInfoPrompt',
-  input: {schema: SummarizeVerifiedInfoInputSchema},
+const explanationGeneratorPrompt = ai.definePrompt({
+  name: 'explanationGeneratorPrompt',
+  input: {schema: SummaryInputSchema},
   prompt: `You are an Explainer Agent. Your task is to provide a clear, neutral, and easy-to-understand explanation for why a claim has been classified in a certain way.
 
   Analyze the following information:
-  - The Claim: "{{{claim}}}"
-  - AI Verification Status: "{{{verificationResult}}}"
-  - AI Confidence Score: {{{confidenceScore}}}
-  - Community Feedback: "{{{communityFeedback}}}"
+  - The Claim: "{{{claimText}}}"
+  - AI Verification Status: "{{{verificationStatus}}}"
+  - AI Confidence Score: {{{verificationConfidence}}}
+  - Community Feedback: "{{{communityConsensus}}}"
 
-  Based on all of this information, generate a concise summary (2-3 sentences) that explains the outcome. Write the entire summary in the following language: {{{language}}}.
+  Based on all of this information, generate a concise summary (2-3 sentences) that explains the outcome. Write the entire summary in the following language: {{{targetLanguage}}}.
   
   You MUST provide a coherent explanation. Synthesize the provided information into a clear summary. Do not just repeat the inputs.
 `,
 });
 
-const summarizeVerifiedInfoFlow = ai.defineFlow(
+const explanationGeneratorFlow = ai.defineFlow(
   {
-    name: 'summarizeVerifiedInfoFlow',
-    inputSchema: SummarizeVerifiedInfoInputSchema,
-    outputSchema: SummarizeVerifiedInfoOutputSchema,
+    name: 'explanationGeneratorFlow',
+    inputSchema: SummaryInputSchema,
+    outputSchema: SummaryOutputSchema,
   },
   async input => {
     try {
-      const {output} = await summarizeVerifiedInfoPrompt(input);
+      const {output} = await explanationGeneratorPrompt(input);
       
       if (!output) {
         return "An explanation could not be generated at this time.";
@@ -61,8 +53,7 @@ const summarizeVerifiedInfoFlow = ai.defineFlow(
       
       return output;
     } catch (error) {
-      console.error("Error in summarizeVerifiedInfoFlow:", error);
-      // Return a user-friendly error message if the API call fails
+      console.error("Error in explanationGeneratorFlow:", error);
       return "An explanation could not be generated due to a temporary issue. Please try again later.";
     }
   }

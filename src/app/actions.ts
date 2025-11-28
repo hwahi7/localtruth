@@ -3,67 +3,65 @@
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import { detectTrendingMisinformation } from "@/ai/flows/detect-trending-misinformation";
-import type { Claim } from "@/lib/types";
-import { translateText as translateTextFlow, type TranslateTextInput } from "@/ai/flows/translate-text";
+import { analyzeForMisinformation } from "@/ai/flows/detect-trending-misinformation";
+import { performTranslation, type TextTranslationInput } from "@/ai/flows/translate-text";
 
 
-const misinformationSchema = z.object({
-  text: z.string().min(20, { message: "Please enter at least 20 characters."}),
+const analysisSchema = z.object({
+  content: z.string().min(20, { message: "Please enter at least 20 characters."}),
 });
 
-export async function checkTextForMisinformation(prevState: any, formData: FormData) {
-  const validatedFields = misinformationSchema.safeParse({
-    text: formData.get('text'),
+export async function processTextForMisinformation(prevState: any, formData: FormData) {
+  const validatedForm = analysisSchema.safeParse({
+    content: formData.get('text'),
   });
 
-  if (!validatedFields.success) {
-    const errorText = validatedFields.error.flatten().fieldErrors.text?.[0];
+  if (!validatedForm.success) {
+    const errorMessage = validatedForm.error.flatten().fieldErrors.content?.[0];
      return {
-      message: "error_min_chars",
-      error: errorText,
+      status: "error_validation",
+      error: errorMessage,
     };
   }
 
-  const textToAnalyze = validatedFields.data.text;
+  const contentToAnalyze = validatedForm.data.content;
 
   try {
-    const result = await detectTrendingMisinformation({
-      webPageContent: textToAnalyze,
+    const analysisResult = await analyzeForMisinformation({
+      textContent: contentToAnalyze,
     });
     
     revalidatePath('/');
 
     return {
-      message: 'success',
-      data: result,
-      text: textToAnalyze,
+      status: 'success',
+      result: analysisResult,
+      originalContent: contentToAnalyze,
     };
   } catch (error: any) {
-    console.error("Error in checkTextForMisinformation:", error);
-    // Provide a more generic error message for API failures.
-    const errorMessage = error.message && error.message.includes('503') 
+    console.error("Error in processTextForMisinformation:", error);
+    
+    const apiErrorMessage = error.message && error.message.includes('503') 
       ? "The model is currently overloaded. Please try again later."
       : error.message || "An unknown error occurred while analyzing the text.";
 
     return {
-      message: 'error_api',
-      error: errorMessage,
-      text: textToAnalyze,
+      status: 'error_api',
+      error: apiErrorMessage,
+      originalContent: contentToAnalyze,
     };
   }
 }
 
-export async function translateText(input: TranslateTextInput) {
-    if (!input.text) {
-        return { translatedText: '' };
+export async function translateContent(input: TextTranslationInput) {
+    if (!input.originalText) {
+        return { translatedContent: '' };
     }
     try {
-        const result = await translateTextFlow(input);
+        const result = await performTranslation(input);
         return result;
     } catch (error) {
-        console.error("Error in translateText:", error);
-        // Return original text in case of an error
-        return { translatedText: input.text };
+        console.error("Error in translateContent:", error);
+        return { translatedContent: input.originalText };
     }
 }
