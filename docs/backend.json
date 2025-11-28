@@ -4,7 +4,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Claim",
       "type": "object",
-      "description": "Represents a claim detected by the system.",
+      "description": "Represents a claim being tracked by the system.",
       "properties": {
         "id": {
           "type": "string",
@@ -14,140 +14,76 @@
           "type": "string",
           "description": "The text content of the claim."
         },
-        "detectionTimestamp": {
+        "detectionDate": {
           "type": "string",
-          "description": "Timestamp when the claim was first detected.",
+          "description": "Date and time when the claim was first detected.",
           "format": "date-time"
         },
-        "lastUpdatedTimestamp": {
+        "sourceUrl": {
           "type": "string",
-          "description": "Timestamp when the claim was last updated (verified, debunked, etc.).",
-          "format": "date-time"
+          "description": "URL where the claim was found.",
+          "format": "uri"
         },
         "confidenceScore": {
           "type": "number",
-          "description": "Confidence score assigned by the AI reasoner (0-1)."
+          "description": "Confidence score assigned to the claim by the AI."
         },
-        "status": {
+        "verificationStatus": {
           "type": "string",
-          "description": "The current verification status of the claim (e.g., 'Verified', 'False', 'Inconclusive')."
+          "description": "Current verification status of the claim (e.g., Verified, False, Pending)."
         },
-        "language": {
+        "reasoning": {
           "type": "string",
-          "description": "The language of the claim."
+          "description": "Explanation of the reasoning behind the verification status."
         },
-        "explanation": {
+        "factCheckUrl": {
           "type": "string",
-          "description": "The AI-generated explanation for the claim's status."
+          "description": "URL to a fact-checking article about the claim, if available.",
+          "format": "uri"
         },
-        "sourceUrls": {
-          "type": "array",
-          "description": "URLs of the sources where the claim was found.",
-          "items": {
-            "type": "string"
-          }
+        "communityVotes": {
+          "type": "number",
+          "description": "The number of upvotes or downvotes from the community."
         },
-        "upvotes": {
-            "type": "number",
-            "description": "Number of upvotes from the community."
-        },
-        "downvotes": {
-            "type": "number",
-            "description": "Number of downvotes from the community."
+        "moderatorId": {
+          "type": "string",
+          "description": "Reference to Moderator. (Relationship: Moderator 1:N Claim)"
         }
       },
       "required": [
         "id",
         "content",
-        "detectionTimestamp",
-        "lastUpdatedTimestamp",
+        "detectionDate",
+        "sourceUrl",
         "confidenceScore",
-        "status",
-        "language"
+        "verificationStatus",
+        "reasoning"
       ]
     },
-    "Verification": {
+    "Moderator": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Verification",
+      "title": "Moderator",
       "type": "object",
-      "description": "Represents a single verification attempt for a claim.",
+      "description": "Represents a human moderator who reviews claims.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the verification attempt."
+          "description": "Unique identifier for the moderator."
         },
-        "claimId": {
+        "name": {
           "type": "string",
-          "description": "Reference to the Claim being verified. (Relationship: Claim 1:N Verification)"
-        },
-        "agentType": {
-          "type": "string",
-          "description": "The type of agent performing the verification (e.g., 'AI', 'Human', 'Community')."
-        },
-        "verificationTimestamp": {
-          "type": "string",
-          "description": "Timestamp of the verification attempt.",
-          "format": "date-time"
-        },
-        "result": {
-          "type": "string",
-          "description": "The result of the verification (e.g., 'True', 'False', 'Inconclusive')."
-        },
-        "explanation": {
-          "type": "string",
-          "description": "Explanation or reasoning behind the verification result."
-        },
-        "sourceUrls": {
-          "type": "array",
-          "description": "URLs of sources used for verification.",
-          "items": {
-            "type": "string"
-          }
-        }
-      },
-      "required": [
-        "id",
-        "claimId",
-        "agentType",
-        "verificationTimestamp",
-        "result",
-        "explanation"
-      ]
-    },
-    "User": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "User",
-      "type": "object",
-      "description": "Represents a user of the system, including moderators and community members.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the user."
-        },
-        "username": {
-          "type": "string",
-          "description": "User's username."
+          "description": "Name of the moderator."
         },
         "email": {
           "type": "string",
-          "description": "User's email address.",
+          "description": "Email address of the moderator.",
           "format": "email"
-        },
-        "role": {
-          "type": "string",
-          "description": "User's role (e.g., 'Moderator', 'Community Member')."
-        },
-        "verified": {
-          "type": "boolean",
-          "description": "Indicates if the user is a verified user."
         }
       },
       "required": [
         "id",
-        "username",
-        "email",
-        "role",
-        "verified"
+        "name",
+        "email"
       ]
     },
     "CommunityFeedback": {
@@ -162,23 +98,23 @@
         },
         "claimId": {
           "type": "string",
-          "description": "Reference to the Claim the feedback is about. (Relationship: Claim 1:N CommunityFeedback)"
+          "description": "Reference to Claim. (Relationship: Claim 1:N CommunityFeedback)"
         },
         "userId": {
           "type": "string",
-          "description": "Reference to the User providing the feedback. (Relationship: User 1:N CommunityFeedback)"
+          "description": "Reference to User. (Relationship: User 1:N CommunityFeedback)"
         },
         "vote": {
           "type": "string",
-          "description": "User's vote on the claim (e.g., 'Agree', 'Disagree')."
+          "description": "Type of vote (e.g., 'Upvote', 'Downvote')."
         },
         "comment": {
           "type": "string",
           "description": "User's comment on the claim."
         },
-        "feedbackTimestamp": {
+        "timestamp": {
           "type": "string",
-          "description": "Timestamp of the feedback submission.",
+          "description": "Timestamp of when the feedback was submitted.",
           "format": "date-time"
         }
       },
@@ -187,41 +123,118 @@
         "claimId",
         "userId",
         "vote",
-        "feedbackTimestamp"
+        "timestamp"
+      ]
+    },
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user."
+        },
+        "username": {
+          "type": "string",
+          "description": "Username of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "Role of the user (e.g., 'Citizen', 'Journalist', 'NGO')."
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "email",
+        "role"
       ]
     }
   },
   "auth": {
     "providers": [
       "password",
-      "anonymous",
-      "email"
+      "anonymous"
     ]
   },
   "firestore": {
-    "/claims/{claimId}": {
-      "schema": {
-        "$ref": "#/entities/Claim"
+    "structure": [
+      {
+        "path": "/claims/{claimId}",
+        "definition": {
+          "entityName": "Claim",
+          "schema": {
+            "$ref": "#/backend/entities/Claim"
+          },
+          "description": "Stores information about each claim. Includes denormalized 'moderatorId' for authorization independence.",
+          "params": [
+            {
+              "name": "claimId",
+              "description": "Unique identifier for the claim."
+            }
+          ]
+        }
       },
-      "description": "Stores claim data. Root-level collection for global access."
-    },
-    "/claims/{claimId}/verifications/{verificationId}": {
-      "schema": {
-        "$ref": "#/entities/Verification"
+      {
+        "path": "/moderators/{moderatorId}",
+        "definition": {
+          "entityName": "Moderator",
+          "schema": {
+            "$ref": "#/backend/entities/Moderator"
+          },
+          "description": "Stores moderator profile information.",
+          "params": [
+            {
+              "name": "moderatorId",
+              "description": "Unique identifier for the moderator."
+            }
+          ]
+        }
       },
-      "description": "Stores verification attempts for a specific claim. Includes denormalized 'claimId' for authorization independence."
-    },
-    "/users/{userId}": {
-      "schema": {
-        "$ref": "#/entities/User"
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information and roles.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "Unique identifier for the user."
+            }
+          ]
+        }
       },
-      "description": "Stores user profiles. Accessible only by the user and admins."
-    },
-    "/claims/{claimId}/communityFeedback/{feedbackId}": {
-      "schema": {
-        "$ref": "#/entities/CommunityFeedback"
-      },
-      "description": "Stores community feedback for a claim. Includes denormalized 'userId' and 'claimId' for authorization independence."
-    }
+      {
+        "path": "/users/{userId}/communityFeedback/{feedbackId}",
+        "definition": {
+          "entityName": "CommunityFeedback",
+          "schema": {
+            "$ref": "#/backend/entities/CommunityFeedback"
+          },
+          "description": "Stores community feedback data related to a particular user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "Unique identifier for the user."
+            },
+            {
+              "name": "feedbackId",
+              "description": "Unique identifier for the community feedback."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure prioritizes authorization independence and QAPs, essential for secure and scalable misinformation detection. It leverages path-based ownership for user-related data and membership maps for collaborative moderation, avoiding `get()` calls in security rules. Segregation of data with different access needs (e.g., moderator-specific data) is enforced. The structure is optimized for list operations, which are common in dashboards and community feedback portals. Explicit state modeling with the `verificationStatus` field in claims simplifies rule design. Moderators are treated as users within a broader role-based access control system.  To achieve authorization independence and support required QAPs, the following denormalization strategy is applied:\n\nClaims:\nClaims are stored in a top-level collection. The `moderatorId` field in the `Claim` document is used to link moderators to claims. For community involvement, the `CommunityFeedback` subcollection denormalizes `userId` to enable listing community votes based on user.\n\nModerators:\nModerators are essentially users within the system, with enhanced roles and permissions. The `Moderator` collection stores their profile information. The `moderatorId` property on claims denotes ownership by a moderator. If moderator-specific data needs to be stored then it should be stored in a subcollection.\n\nUsers:\nUsers are stored in a top-level collection. User-generated content is organized under each user's document using subcollections (e.g., `CommunityFeedback`). This allows path-based ownership, enabling secure `list` operations. The `User` document itself contains the user's `role` to define their permissions within the app (e.g., 'Citizen', 'Journalist', 'NGO')."
   }
 }

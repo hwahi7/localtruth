@@ -1,117 +1,119 @@
 /**
- * @fileoverview Firestore Security Rules for the Fact Checker application.
+ * Core Philosophy: This ruleset secures a misinformation detection platform with three main actors: the public, signed-in users, and moderators.
+ * The core principle is to make claim information publicly readable while strictly controlling modifications. All user-specific data, such as
+ * community feedback and profiles, is protected under a strict ownership model, ensuring users can only access and manage their own data.
  *
- * Core Philosophy:
- * This ruleset prioritizes a secure, owner-only access model for user data and public readability for claims, with owner-only write access. Verification and community feedback are linked to claims, with authenticated users allowed to contribute.
- *
- * Data Structure:
- * - /claims/{claimId}: Publicly readable claims data with owner-restricted writes.
- * - /claims/{claimId}/verifications/{verificationId}: Verification attempts related to a claim, accessible to authenticated users.
- * - /claims/{claimId}/communityFeedback/{feedbackId}: Community feedback on claims, accessible to authenticated users.
- * - /users/{userId}: User profile data, only accessible to the user and potentially admins (currently unimplemented).
+ * Data Structure: Data is organized into several top-level collections:
+ * - /claims/{claimId}: Publicly accessible data about each claim.
+ * - /users/{userId}: Private user profiles, only manageable by the user themselves.
+ * - /moderators/{moderatorId}: Profiles for moderators, which are read-only for users.
+ * User-generated content, like feedback, is nested within the user's document tree (/users/{userId}/communityFeedback/{feedbackId})
+ * to enable simple, performant, and secure path-based authorization.
  *
  * Key Security Decisions:
- * - User listing is disabled for privacy.
- * - Public read access to claims is enabled to facilitate broad access to information.
- * - Write operations are restricted to authenticated users.
- * - All write operations must be validated against the existing data to prevent modification of non-existent documents.
- *
- * Denormalization for Authorization:
- * - Verification documents contain a denormalized 'claimId' field to allow direct association with claims.
- * - Community feedback documents contain denormalized 'userId' and 'claimId' fields for direct association.
- *
- * Structural Segregation:
- * - Private user data is stored under /users/{userId}, while public claim data is stored in the top-level /claims/{claimId} collection.
+ * - Public Read, Restricted Write: The `/claims` collection is readable by anyone, but can only be modified by the assigned moderator. This supports the public-facing nature of the app while securing the data's integrity.
+ * - Strict User Ownership: All data under `/users/{userId}` is strictly controlled by the matching authenticated user. This prevents any cross-user data access or modification.
+ * - No User Listing: To protect user privacy, listing the entire `/users` collection is explicitly disallowed.
+ * - Moderator Role via Denormalization: A claim's write access is controlled by a `moderatorId` field denormalized onto the claim document itself. This avoids slow and costly `get()` calls to other collections during rule evaluation.
+ * - Protected Moderator Roster: The `/moderators` collection is treated as read-only for client applications, preventing users from elevating their own privileges by creating or deleting moderator profiles.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Helper functions for cleaner, more maintainable rules.
+
     /**
-     * @description Allows public read access to claims and restricts write access to authenticated users who are the owners.
+     * Returns true if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Returns true if the authenticated user's UID matches the provided userId.
+     * This is the foundation of the user-ownership model.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Returns true if the document being accessed already exists.
+     * Crucial for protecting against writes to non-existent documents.
+     */
+    function isExistingDoc() {
+      return resource != null;
+    }
+
+    /**
+     * Returns true if the user is the owner of an existing document.
+     * Combines ownership and existence checks for robust update/delete rules.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && isExistingDoc();
+    }
+
+    /**
+     * @description Publicly readable claims, with writes restricted to assigned moderators.
      * @path /claims/{claimId}
-     * @allow (get, list): if true
-     * @allow (create): if isSignedIn() && request.resource.data.id == request.auth.uid; // TODO: Add owner validation once the schema is updated with an ownership field.
-     * @allow (update, delete): if isSignedIn() && resource != null && resource.data.id == request.auth.uid; // TODO: Add owner validation once the schema is updated with an ownership field.
-     * @deny (create): if !isSignedIn()
-     * @deny (update, delete): if !isSignedIn()
-     * @principle Allows public read access to claims, but restricts write access to claim owners.
+     * @allow (get) Any user, signed-in or not, can read a claim.
+     * @deny (update) A user tries to update a claim where `resource.data.moderatorId` is not their UID.
+     * @principle Public Read with Owner-Only Writes. Ownership is determined by the denormalized `moderatorId` field, avoiding costly lookups.
      */
     match /claims/{claimId} {
       allow get: if true;
       allow list: if true;
-      allow create: if isSignedIn(); // TODO: Add owner validation once the schema is updated with an ownership field.
-      allow update: if isSignedIn() && resource != null; // TODO: Add owner validation once the schema is updated with an ownership field.
-      allow delete: if isSignedIn() && resource != null; // TODO: Add owner validation once the schema is updated with an ownership field.
+      allow create: if isSignedIn() && request.resource.data.moderatorId == request.auth.uid;
+      allow update: if isExistingDoc() && isOwner(resource.data.moderatorId);
+      allow delete: if isExistingDoc() && isOwner(resource.data.moderatorId);
     }
 
     /**
-     * @description Allows authenticated users to create, read, update, and delete verifications for a specific claim.
-     * @path /claims/{claimId}/verifications/{verificationId}
-     * @allow (create): if isSignedIn()
-     * @allow (get, list): if isSignedIn()
-     * @allow (update, delete): if isSignedIn() && resource != null
-     * @deny (create): if !isSignedIn()
-     * @deny (get, list): if !isSignedIn()
-     * @deny (update, delete): if !isSignedIn()
-     * @principle Authenticated users can manage verifications for claims.
+     * @description Moderator profiles. Readable by signed-in users, but not writeable from the client to prevent privilege escalation.
+     * An exception is made for a moderator to update their own profile information.
+     * @path /moderators/{moderatorId}
+     * @allow (get) Any signed-in user can view a moderator's profile.
+     * @deny (create) A user attempts to create a new document in `/moderators`, making themselves a moderator.
+     * @principle Protects a sensitive collection by making it read-only, preventing users from granting themselves elevated permissions.
      */
-    match /claims/{claimId}/verifications/{verificationId} {
+    match /moderators/{moderatorId} {
       allow get: if isSignedIn();
       allow list: if isSignedIn();
-      allow create: if isSignedIn();
-      allow update: if isSignedIn() && resource != null;
-      allow delete: if isSignedIn() && resource != null;
+      allow create: if false;
+      allow update: if isExistingOwner(moderatorId) && request.resource.data.id == resource.data.id;
+      allow delete: if false;
     }
 
     /**
-     * @description Allows a user to read and write their own profile data.
+     * @description User profile documents. Users can create, read, and manage their own profile, but cannot see or edit others' profiles.
      * @path /users/{userId}
-     * @allow (create): if isOwner(userId)
-     * @allow (get, list): if isOwner(userId)
-     * @allow (update, delete): if isExistingOwner(userId)
-     * @deny (create): if !isOwner(userId)
-     * @deny (get, list): if !isOwner(userId)
-     * @deny (update, delete): if !isExistingOwner(userId)
-     * @principle Enforces document ownership for user profiles.
+     * @allow (create) A new user signs up and creates their own user document (`/users/abc` by user `abc`).
+     * @deny (list) A user attempts to query the `/users` collection to get a list of all users.
+     * @deny (get) A signed-in user (`user_abc`) tries to read the profile of another user (`/users/user_xyz`).
+     * @principle Enforces a strict self-service ownership model and protects user privacy by disallowing listing.
      */
     match /users/{userId} {
       allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.id == request.auth.uid;
+      allow list: if false;
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Allows authenticated users to create, read, update, and delete community feedback for a specific claim.
-     * @path /claims/{claimId}/communityFeedback/{feedbackId}
-     * @allow (create): if isSignedIn()
-     * @allow (get, list): if isSignedIn()
-     * @allow (update, delete): if isSignedIn() && resource != null
-     * @deny (create): if !isSignedIn()
-     * @deny (get, list): if !isSignedIn()
-     * @deny (update, delete): if !isSignedIn()
-     * @principle Authenticated users can manage community feedback for claims.
+     * @description Stores feedback submitted by a specific user. Each user has full control over their own feedback entries.
+     * @path /users/{userId}/communityFeedback/{feedbackId}
+     * @allow (create) A user (`user_abc`) submits new feedback under their own path (`/users/user_abc/communityFeedback/...`).
+     * @deny (list) A user (`user_abc`) tries to list feedback from another user (`/users/user_xyz/communityFeedback`).
+     * @principle Restricts access to a user's own data tree through path-based security, ensuring data privacy and control.
      */
-    match /claims/{claimId}/communityFeedback/{feedbackId} {
-      allow get: if isSignedIn();
-      allow list: if isSignedIn();
-      allow create: if isSignedIn();
-      allow update: if isSignedIn() && resource != null;
-      allow delete: if isSignedIn() && resource != null;
-    }
-
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isOwner(userId) {
-      return request.auth.uid == userId;
-    }
-
-    function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
+    match /users/{userId}/communityFeedback/{feedbackId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
     }
   }
 }
