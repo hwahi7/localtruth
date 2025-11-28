@@ -46,7 +46,7 @@ export function ChangePasswordDialog({ children }: { children: React.ReactNode }
   const { t } = useLanguage();
 
   useEffect(() => {
-    if (state.status === "success" && state.payload?.password && auth?.currentUser) {
+    if (state.message === "success" && state.payload?.password && auth?.currentUser) {
       updatePassword(auth.currentUser, state.payload.password)
         .then(() => {
           toast({
@@ -62,11 +62,11 @@ export function ChangePasswordDialog({ children }: { children: React.ReactNode }
             description: t('ChangePasswordDialog.toast.failDescription'),
           });
         });
-    } else if (state.status && state.status !== "success") {
+    } else if (state.message && state.message !== "success") {
       toast({
         variant: "destructive",
         title: t('ChangePasswordDialog.toast.errorTitle'),
-        description: state.status,
+        description: state.message,
       });
     }
   }, [state, auth, toast, t]);

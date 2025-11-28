@@ -69,7 +69,7 @@ export default function ProfilePage() {
         });
     }
 
-    if (state.status === "success" && state.payload?.displayName && auth?.currentUser) {
+    if (state.message === "success" && state.payload?.displayName && auth?.currentUser) {
       updateAuthProfile(auth.currentUser, { displayName: state.payload.displayName })
         .then(() => {
           showToast("success");
@@ -77,8 +77,8 @@ export default function ProfilePage() {
         .catch((error) => {
           showToast(error.message, true);
         });
-    } else if (state.status && state.status !== "success") {
-      showToast(state.status, true);
+    } else if (state.message && state.message !== "success") {
+      showToast(state.message, true);
     }
   }, [state, auth, toast, t]);
 

@@ -19,7 +19,7 @@ async function processAuthForm(formData: FormData) {
       if (!validatedData.success) {
         const formErrors = validatedData.error.flatten().fieldErrors;
         return {
-          status: "Invalid input.",
+          message: "Invalid input.",
           errors: {
             email: formErrors.email?.[0],
             password: formErrors.password?.[0],
@@ -27,8 +27,8 @@ async function processAuthForm(formData: FormData) {
         };
       }
       return {
-          status: 'success',
-          payload: validatedData.data
+          message: 'success',
+          data: validatedData.data
       }
 }
 
@@ -44,9 +44,9 @@ export async function handleLogIn(prevState: any, formData: FormData) {
 export async function processProfileUpdate(prevState: any, formData: FormData) {
   const newDisplayName = formData.get('displayName');
   if (typeof newDisplayName !== 'string' || newDisplayName.length < 3) {
-    return { status: 'Display name must be at least 3 characters long.' };
+    return { message: 'Display name must be at least 3 characters long.' };
   }
-  return { status: 'success', payload: { displayName: newDisplayName } };
+  return { message: 'success', payload: { displayName: newDisplayName } };
 }
 
 export async function processPasswordChange(prevState: any, formData: FormData) {
@@ -54,14 +54,15 @@ export async function processPasswordChange(prevState: any, formData: FormData) 
     const confirmNewPassword = formData.get("confirmPassword");
 
     if (newPassword !== confirmNewPassword) {
-        return { status: "Passwords do not match." };
+        return { message: "Passwords do not match." };
     }
 
     const validatedPassword = credentialsSchema.pick({ password: true }).safeParse({ password: newPassword });
 
     if (!validatedPassword.success) {
-        return { status: validatedPassword.error.flatten().fieldErrors.password?.[0] };
+        return { message: validatedPassword.error.flatten().fieldErrors.password?.[0] };
     }
 
-    return { status: "success", payload: validatedPassword.data };
+    return { message: "success", payload: validatedPassword.data };
 }
+
