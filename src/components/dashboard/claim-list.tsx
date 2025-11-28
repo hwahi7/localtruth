@@ -1,13 +1,14 @@
+
 "use client";
 
 import type { Claim } from "@/lib/types";
-import { ClaimCard } from "./claim-card";
+import { ClaimListItem } from "./claim-list-item";
 
 export function ClaimList({ claims }: { claims: Claim[] }) {
   return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+    <div className="space-y-4">
       {claims.map((claim) => (
-        <ClaimCard key={claim.id} claim={claim} />
+        <ClaimListItem key={claim.id} claim={claim} />
       ))}
     </div>
   );
