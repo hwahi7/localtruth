@@ -9,7 +9,9 @@
     "profile": "Profil",
     "settings": "Einstellungen",
     "logout": "Abmelden",
-    "userRole": "Benutzer"
+    "userRole": "Benutzer",
+    "scanHistory": "Scan-Verlauf",
+    "helpAndAbout": "Hilfe & Über"
   },
   "DashboardPage": {
     "title": "Dashboard zur Anspruchserkennung",

@@ -9,7 +9,9 @@
     "profile": "Profil",
     "settings": "Paramètres",
     "logout": "Se déconnecter",
-    "userRole": "Utilisateur"
+    "userRole": "Utilisateur",
+    "scanHistory": "Historique des analyses",
+    "helpAndAbout": "Aide et à propos"
   },
   "DashboardPage": {
     "title": "Tableau de bord de détection des réclamations",

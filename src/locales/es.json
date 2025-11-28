@@ -9,7 +9,9 @@
     "profile": "Perfil",
     "settings": "Configuración",
     "logout": "Cerrar sesión",
-    "userRole": "Usuario"
+    "userRole": "Usuario",
+    "scanHistory": "Historial de escaneos",
+    "helpAndAbout": "Ayuda y Acerca de"
   },
   "DashboardPage": {
     "title": "Tablero de Detección de Reclamaciones",

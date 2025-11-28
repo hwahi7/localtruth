@@ -6,7 +6,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Bell,
-  HelpCircle,
   LayoutDashboard,
   LogOut,
   Settings,
@@ -14,6 +13,7 @@ import {
   Loader2,
   Scan,
   Search,
+  Download,
 } from "lucide-react";
 import Image from "next/image";
 
@@ -134,12 +134,12 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
              <SidebarMenuItem>
               <SidebarMenuButton
                 asChild
-                isActive={pathname.endsWith("/help")}
-                tooltip={t('AppLayout.helpAndAbout')}
+                isActive={pathname.endsWith("/extension")}
+                tooltip={t('AppLayout.extensionTooltip')}
               >
-                <Link href="#">
-                  <HelpCircle />
-                  <span>{t('AppLayout.helpAndAbout')}</span>
+                <Link href="/extension">
+                  <Download />
+                  <span>{t('AppLayout.chromeExtension')}</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
