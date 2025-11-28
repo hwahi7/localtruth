@@ -6,7 +6,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { MisinformationChecker } from "@/components/extension/misinformation-checker";
 import { Download } from "lucide-react";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { useLanguage } from "@/context/language-context";
 
 export default function ExtensionPage() {
@@ -22,13 +21,12 @@ export default function ExtensionPage() {
           {t('ExtensionPage.description')}
         </p>
         <div className="flex items-center gap-4 mt-4">
-          <Button asChild disabled>
+          <Button asChild>
             <Link href="https://chromewebstore.google.com/" target="_blank">
               <Download className="mr-2 h-4 w-4" />
               {t('ExtensionPage.installButton')}
             </Link>
           </Button>
-          <Badge variant="outline">{t('ExtensionPage.comingSoon')}</Badge>
         </div>
       </header>
 
