@@ -6,12 +6,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Bell,
-  Chrome,
   HelpCircle,
   LayoutDashboard,
   LogOut,
   Settings,
-  Shield,
   User,
   Loader2,
   Scan,
@@ -100,7 +98,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             <SidebarMenuItem>
               <SidebarMenuButton
                 asChild
-                isActive={pathname.endsWith("/")}
+                isActive={pathname === "/"}
                 tooltip={t('AppLayout.dashboardTooltip')}
               >
                 <Link href="/">
@@ -112,24 +110,12 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
              <SidebarMenuItem>
               <SidebarMenuButton
                 asChild
-                isActive={pathname.endsWith("/scan")}
+                isActive={pathname.endsWith("/scan-history")}
                 tooltip={'Scan History'}
               >
-                <Link href="#">
+                <Link href="/scan-history">
                   <Scan />
                   <span>Scan History</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-             <SidebarMenuItem>
-              <SidebarMenuButton
-                asChild
-                isActive={pathname.endsWith("/sources")}
-                tooltip={'Sources Credibility'}
-              >
-                <Link href="#">
-                  <Shield />
-                  <span>Sources Credibility</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -249,4 +235,3 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     </SidebarProvider>
   );
 }
-

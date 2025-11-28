@@ -5,15 +5,15 @@ import * as React from "react";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import type { Claim } from "@/lib/types";
-import { useLanguage, type Language } from "@/context/language-context";
+import { useLanguage } from "@/context/language-context";
 import { translateContent } from "@/app/actions";
 import { Loader2 } from "lucide-react";
+import { Separator } from "../ui/separator";
 
 export function ExplanationDialog({
   children,
@@ -62,18 +62,21 @@ export function ExplanationDialog({
           <DialogTitle className="font-headline text-2xl text-primary">
             {t('ExplanationDialog.title')}
           </DialogTitle>
-          <DialogDescription>
-            {t('ExplanationDialog.description')}
-          </DialogDescription>
         </DialogHeader>
-        <div className="py-4 space-y-4">
-          <blockquote className="border-l-4 border-primary/50 pl-4 text-muted-foreground italic">
-            "{claim.content}"
-          </blockquote>
+        <div className="py-2 space-y-6">
+          <div className="space-y-2">
+            <h4 className="text-sm font-semibold text-muted-foreground">Claim</h4>
+             <blockquote className="text-foreground/90">
+              "{claim.content}"
+            </blockquote>
+          </div>
 
-          <div className="pt-4">
+          <Separator />
+
+          <div className="space-y-2">
+             <h4 className="text-sm font-semibold text-muted-foreground">AI Analysis</h4>
             {isLoading ? (
-                <div className="flex items-center justify-center h-20">
+                <div className="flex items-center justify-center h-24">
                     <Loader2 className="h-6 w-6 animate-spin text-primary" />
                 </div>
             ) : explanationToDisplay ? (
