@@ -48,3 +48,6 @@ export * from './non-blocking-updates';
 export * from './non-blocking-login';
 export * from './errors';
 export * from './error-emitter';
+
+import { useUser as useUserHook } from './provider';
+export const useUser = useUserHook;
