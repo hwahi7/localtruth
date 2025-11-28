@@ -1,9 +1,6 @@
-
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { MisinformationChecker } from "@/components/extension/misinformation-checker";
 import { Download } from "lucide-react";
 import Link from "next/link";
 import { useLanguage } from "@/context/language-context";
@@ -29,18 +26,6 @@ export default function ExtensionPage() {
           </Button>
         </div>
       </header>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('ExtensionPage.simulatorTitle')}</CardTitle>
-          <CardDescription>
-            {t('ExtensionPage.simulatorDescription')}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <MisinformationChecker />
-        </CardContent>
-      </Card>
     </div>
   );
 }
