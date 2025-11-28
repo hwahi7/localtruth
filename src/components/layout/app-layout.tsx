@@ -111,11 +111,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               <SidebarMenuButton
                 asChild
                 isActive={pathname.endsWith("/scan-history")}
-                tooltip={'Scan History'}
+                tooltip={t('AppLayout.scanHistory')}
               >
                 <Link href="/scan-history">
                   <Scan />
-                  <span>Scan History</span>
+                  <span>{t('AppLayout.scanHistory')}</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -135,11 +135,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               <SidebarMenuButton
                 asChild
                 isActive={pathname.endsWith("/help")}
-                tooltip={'Help & About'}
+                tooltip={t('AppLayout.helpAndAbout')}
               >
                 <Link href="#">
                   <HelpCircle />
-                  <span>Help & About</span>
+                  <span>{t('AppLayout.helpAndAbout')}</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

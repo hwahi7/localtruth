@@ -9,7 +9,9 @@
     "profile": "Profil",
     "settings": "Ayarlar",
     "logout": "Çıkış Yap",
-    "userRole": "Kullanıcı"
+    "userRole": "Kullanıcı",
+    "scanHistory": "Tarama Geçmişi",
+    "helpAndAbout": "Yardım ve Hakkında"
   },
   "DashboardPage": {
     "title": "İddia Tespiti Gösterge Paneli",

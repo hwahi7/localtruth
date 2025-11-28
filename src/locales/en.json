@@ -9,7 +9,9 @@
     "profile": "Profile",
     "settings": "Settings",
     "logout": "Log out",
-    "userRole": "User"
+    "userRole": "User",
+    "scanHistory": "Scan History",
+    "helpAndAbout": "Help & About"
   },
   "DashboardPage": {
     "title": "Claim Detection Dashboard",
