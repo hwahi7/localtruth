@@ -53,14 +53,14 @@ export function MisinformationChecker() {
         const analysis = formState.result;
         
         let claimOutcome: ClaimStatus;
-        let confidence = analysis.likelihoodScore;
+        const confidence = analysis.likelihoodScore;
         const VERIFIED_THRESHOLD = 0.7;
         const INCONCLUSIVE_THRESHOLD = 0.5;
 
         if (confidence > VERIFIED_THRESHOLD) {
           claimOutcome = "Verified";
         } else if (analysis.isMisleading) {
-          claimOutcome = confidence > INCONCLUSIVE_THRESHOLD ? "False" : "Inconclusive";
+          claimOutcome = "False";
         } else {
           claimOutcome = "Inconclusive";
         }
