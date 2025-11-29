@@ -3,8 +3,8 @@
 
 import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
-import Link from "next/link";
 import { useLanguage } from "@/context/language-context";
+import extensionFile from "public/extension.crx";
 
 export default function ExtensionPage() {
   const { t } = useLanguage();
@@ -20,7 +20,7 @@ export default function ExtensionPage() {
         </p>
         <div className="flex items-center gap-4 mt-4">
           <Button asChild>
-            <a href="/extension.crx" download>
+            <a href={extensionFile} download="localtruth-extension.crx">
               <Download className="mr-2 h-4 w-4" />
               {t('ExtensionPage.installButton')}
             </a>
