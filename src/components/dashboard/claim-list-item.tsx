@@ -61,7 +61,7 @@ export function ClaimListItem({ claim }: { claim: Claim }) {
     ? formatDistanceToNow(toDate(claim.detectionTimestamp), { addSuffix: true })
     : "";
 
-  const currentStatusInfo = statusConfig[claim.status];
+  const currentStatusInfo = statusConfig[claim.status] || statusConfig.Inconclusive;
   const statusText = t(`ClaimCard.status.${currentStatusInfo.labelKey}`);
 
   return (
