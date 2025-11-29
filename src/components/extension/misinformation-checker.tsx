@@ -55,7 +55,6 @@ export function MisinformationChecker() {
         let claimOutcome: ClaimStatus;
         const confidence = analysis.likelihoodScore;
         const VERIFIED_THRESHOLD = 0.7;
-        const INCONCLUSIVE_THRESHOLD = 0.5;
 
         if (confidence > VERIFIED_THRESHOLD) {
           claimOutcome = "Verified";
