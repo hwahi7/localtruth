@@ -89,8 +89,8 @@ export function ClaimListItem({ claim }: { claim: Claim }) {
   const statusText = t(`ClaimCard.status.${currentStatusInfo.labelKey}`);
 
   return (
-    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 rounded-lg p-4 transition-colors hover:bg-white/5">
-      <div className="flex-grow space-y-2 overflow-hidden">
+    <div className="flex flex-col md:flex-row items-start md:items-center gap-4 rounded-lg p-4 transition-colors hover:bg-white/5">
+      <div className="flex-grow space-y-2 overflow-hidden w-full">
         <div className="flex items-center gap-3">
           <Badge
             className={cn(
@@ -110,20 +110,20 @@ export function ClaimListItem({ claim }: { claim: Claim }) {
             <p className="text-sm text-foreground/90 truncate" title={claim.content}>{displayContent}</p>
           )}
         </div>
-        <div className="flex items-center gap-3 text-xs text-muted-foreground pl-1">
-          <div className="w-20">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground pl-1">
+          <div className="flex items-center gap-2 w-28">
             <Progress
               value={claim.confidenceScore * 100}
-              className="h-1"
+              className="h-1 w-full"
               aria-label={`${claim.confidenceScore * 100}% confidence`}
             />
+            <span>{Math.round(claim.confidenceScore * 100)}%</span>
           </div>
-          <span>{Math.round(claim.confidenceScore * 100)}%</span>
           <span>&middot;</span>
-          <span className="truncate">{claim.sourceUrls?.[0] || t("ClaimCard.unknownSource")}</span>
+          <span className="truncate max-w-xs">{claim.sourceUrls?.[0] || t("ClaimCard.unknownSource")}</span>
         </div>
       </div>
-      <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+      <div className="flex items-center gap-2 self-end md:self-center shrink-0">
         <span className="text-xs text-muted-foreground w-20 text-right">
           {detectedTimeAgo}
         </span>
