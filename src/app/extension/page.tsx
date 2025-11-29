@@ -19,10 +19,10 @@ export default function ExtensionPage() {
         </p>
         <div className="flex items-center gap-4 mt-4">
           <Button asChild>
-            <Link href="https://chromewebstore.google.com/" target="_blank">
+            <a href="/extension.crx" download>
               <Download className="mr-2 h-4 w-4" />
               {t('ExtensionPage.installButton')}
-            </Link>
+            </a>
           </Button>
         </div>
       </header>
