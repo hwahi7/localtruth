@@ -85,7 +85,12 @@ export function ClaimListItem({ claim }: { claim: Claim }) {
     ? formatDistanceToNow(toDate(claim.detectionTimestamp), { addSuffix: true })
     : "";
 
-  const currentStatusInfo = statusConfig[claim.status] || statusConfig.Inconclusive;
+  let currentStatus: ClaimStatus = claim.status;
+  if (claim.confidenceScore > 0.7) {
+    currentStatus = "Verified";
+  }
+
+  const currentStatusInfo = statusConfig[currentStatus] || statusConfig.Inconclusive;
   const statusText = t(`ClaimCard.status.${currentStatusInfo.labelKey}`);
 
   return (
