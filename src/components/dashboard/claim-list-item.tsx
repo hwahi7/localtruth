@@ -66,7 +66,7 @@ export function ClaimListItem({ claim }: { claim: Claim }) {
 
   return (
     <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 rounded-lg p-4 transition-colors hover:bg-white/5">
-      <div className="flex-grow space-y-2">
+      <div className="flex-grow space-y-2 overflow-hidden">
         <div className="flex items-center gap-3">
           <Badge
             className={cn(
@@ -77,7 +77,7 @@ export function ClaimListItem({ claim }: { claim: Claim }) {
           >
             {statusText}
           </Badge>
-          <p className="text-sm text-foreground/90">{claim.content}</p>
+          <p className="text-sm text-foreground/90 truncate">{claim.content}</p>
         </div>
         <div className="flex items-center gap-3 text-xs text-muted-foreground pl-1">
           <div className="w-20">
@@ -89,7 +89,7 @@ export function ClaimListItem({ claim }: { claim: Claim }) {
           </div>
           <span>{Math.round(claim.confidenceScore * 100)}%</span>
           <span>&middot;</span>
-          <span>{claim.sourceUrls?.[0] || t("ClaimCard.unknownSource")}</span>
+          <span className="truncate">{claim.sourceUrls?.[0] || t("ClaimCard.unknownSource")}</span>
         </div>
       </div>
       <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
