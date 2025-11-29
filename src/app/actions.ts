@@ -5,6 +5,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { analyzeForMisinformation } from "@/ai/flows/detect-trending-misinformation";
 import { performTranslation, type TextTranslationInput } from "@/ai/flows/translate-text";
+import { summarizeText } from "@/ai/flows/summarize-text";
 
 
 const analysisSchema = z.object({
@@ -63,5 +64,20 @@ export async function translateContent(input: TextTranslationInput) {
     } catch (error) {
         console.error("Error in translateContent:", error);
         return { translatedContent: input.originalText };
+    }
+}
+
+
+export async function getSummary(text: string) {
+    if (!text) {
+        return { summary: '' };
+    }
+    try {
+        const result = await summarizeText({ textToSummarize: text });
+        return result;
+    } catch (error) {
+        console.error("Error in getSummary:", error);
+        // Return a truncated version of the original text as a fallback
+        return { summary: text.substring(0, 150) + '...' };
     }
 }

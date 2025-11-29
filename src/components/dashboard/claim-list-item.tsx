@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useLanguage } from "@/context/language-context";
 import { ExplanationDialog } from "./explanation-dialog";
+import { getSummary } from "@/app/actions";
+import { Loader2 } from "lucide-react";
 
 const statusConfig: Record<
   ClaimStatus,
@@ -49,6 +51,8 @@ function toDate(
 export function ClaimListItem({ claim }: { claim: Claim }) {
   const { t } = useLanguage();
   const [_, setTick] = React.useState(0);
+  const [displayContent, setDisplayContent] = React.useState(claim.content);
+  const [isSummarizing, setIsSummarizing] = React.useState(false);
 
   React.useEffect(() => {
     const timer = setInterval(() => {
@@ -56,6 +60,26 @@ export function ClaimListItem({ claim }: { claim: Claim }) {
     }, 60000);
     return () => clearInterval(timer);
   }, []);
+
+  React.useEffect(() => {
+    async function summarizeContent() {
+      if (claim.content.length > 150) {
+        setIsSummarizing(true);
+        try {
+          const result = await getSummary(claim.content);
+          setDisplayContent(result.summary);
+        } catch (error) {
+          // Fallback to original content if summarization fails
+          setDisplayContent(claim.content);
+        } finally {
+          setIsSummarizing(false);
+        }
+      } else {
+        setDisplayContent(claim.content);
+      }
+    }
+    summarizeContent();
+  }, [claim.content]);
 
   const detectedTimeAgo = claim.detectionTimestamp
     ? formatDistanceToNow(toDate(claim.detectionTimestamp), { addSuffix: true })
@@ -77,7 +101,14 @@ export function ClaimListItem({ claim }: { claim: Claim }) {
           >
             {statusText}
           </Badge>
-          <p className="text-sm text-foreground/90 truncate">{claim.content}</p>
+          {isSummarizing ? (
+            <div className="flex items-center gap-2 text-sm text-foreground/90">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <span>Summarizing...</span>
+            </div>
+          ) : (
+            <p className="text-sm text-foreground/90 truncate" title={claim.content}>{displayContent}</p>
+          )}
         </div>
         <div className="flex items-center gap-3 text-xs text-muted-foreground pl-1">
           <div className="w-20">

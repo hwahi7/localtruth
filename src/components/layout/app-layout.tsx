@@ -167,9 +167,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               </div>
             </div>
             
-            <div className="flex-1">
-                {/* Search bar removed */}
-            </div>
+            <div className="flex-1" />
 
             <div className="flex items-center gap-4">
                  <DropdownMenu>
