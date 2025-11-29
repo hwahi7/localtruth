@@ -48,6 +48,37 @@
         "moderatorId": {
           "type": "string",
           "description": "Reference to Moderator. (Relationship: Moderator 1:N Claim)"
+        },
+        "explanationUpvotes": {
+          "type": "number",
+          "description": "Number of upvotes for the AI explanation."
+        },
+        "explanationDownvotes": {
+          "type": "number",
+          "description": "Number of downvotes for the AI explanation."
+        },
+        "explanationComments": {
+          "type": "array",
+          "description": "List of comments on the AI explanation.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "userId": {
+                "type": "string"
+              },
+              "username": {
+                "type": "string"
+              },
+              "comment": {
+                "type": "string"
+              },
+              "timestamp": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": ["userId", "username", "comment", "timestamp"]
+          }
         }
       },
       "required": [
