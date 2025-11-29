@@ -19,7 +19,7 @@ export default function ExtensionPage() {
         </p>
         <div className="flex items-center gap-4 mt-4">
           <Button asChild>
-            <a href="/extension.crx" download>
+            <a href="/LocalTruth.crx" download>
               <Download className="mr-2 h-4 w-4" />
               {t('ExtensionPage.installButton')}
             </a>
