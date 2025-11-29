@@ -1,0 +1,1 @@
+This directory is for static assets that should be served publicly. Place your extension.crx file here.
