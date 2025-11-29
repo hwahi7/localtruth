@@ -28,13 +28,13 @@ const summarizationPrompt = ai.definePrompt({
   name: 'summarizationPrompt',
   input: {schema: SummarizeTextInputSchema},
   output: {schema: SummarizeTextOutputSchema},
-  prompt: `You are an expert at summarizing text.
+  prompt: `You are an expert at creating ultra-concise, one-line summaries.
   
-  Your task is to summarize the following text into a single, concise sentence.
+  Your task is to summarize the following text into a single, impactful sentence that fits on one line.
   
   Text: {{{textToSummarize}}}
   
-  Return only the summarized sentence.`,
+  Return only the single summary sentence.`,
 });
 
 const summarizationFlow = ai.defineFlow(

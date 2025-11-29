@@ -54,12 +54,15 @@ export function MisinformationChecker() {
         
         let claimOutcome: ClaimStatus;
         let confidence = analysis.likelihoodScore;
-        const THRESHOLD = 0.5;
+        const VERIFIED_THRESHOLD = 0.7;
+        const INCONCLUSIVE_THRESHOLD = 0.5;
 
-        if (analysis.isMisleading) {
-          claimOutcome = confidence > THRESHOLD ? "False" : "Inconclusive";
+        if (confidence > VERIFIED_THRESHOLD) {
+          claimOutcome = "Verified";
+        } else if (analysis.isMisleading) {
+          claimOutcome = confidence > INCONCLUSIVE_THRESHOLD ? "False" : "Inconclusive";
         } else {
-          claimOutcome = confidence > THRESHOLD ? "Verified" : "Inconclusive";
+          claimOutcome = "Inconclusive";
         }
         
         const newClaimPayload: Omit<Claim, "id"> = {
